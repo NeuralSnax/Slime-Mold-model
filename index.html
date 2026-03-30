@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Route Explorer Pro</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --bg: #0a0a14;
+      --panel: #0f0f1e;
+      --border: #1e1e3a;
+      --mint: #06d6a0;
+      --yellow: #ffd166;
+      --orange: #ff9e00;
+      --blue: #118ab2;
+      --red: #ef476f;
+      --white: #e8e8f0;
+      --dim: #4a4a6a;
+      --glow-mint: 0 0 12px #06d6a055;
+      --glow-yellow: 0 0 12px #ffd16655;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      overflow-x: hidden;
+    }
+
+    /* Scanline overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,0,0,0.07) 2px,
+        rgba(0,0,0,0.07) 4px
+      );
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    header {
+      width: 100%;
+      max-width: 900px;
+      padding: 28px 20px 12px;
+      text-align: center;
+    }
+
+    h1 {
+      font-family: 'Orbitron', sans-serif;
+      font-weight: 900;
+      font-size: clamp(1.4rem, 4vw, 2.2rem);
+      color: var(--mint);
+      text-shadow: var(--glow-mint), 0 0 40px #06d6a033;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+    }
+
+    .subtitle {
+      font-size: 0.75rem;
+      color: var(--dim);
+      letter-spacing: 4px;
+      margin-top: 6px;
+    }
+
+    .main-layout {
+      display: flex;
+      gap: 16px;
+      align-items: flex-start;
+      padding: 12px 16px 24px;
+      width: 100%;
+      max-width: 980px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    /* ─── SIDEBAR ─── */
+    .sidebar {
+      width: 220px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 14px;
+    }
+
+    .panel-title {
+      font-family: 'Orbitron', sans-serif;
+      font-size: 0.6rem;
+      letter-spacing: 3px;
+      color: var(--dim);
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 4px;
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      letter-spacing: 1px;
+      margin-bottom: 6px;
+    }
+    .btn:last-child { margin-bottom: 0; }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.15); }
+    .btn:active { transform: translateY(0); filter: brightness(0.9); }
+
+    .btn-mint  { background: #0a2e25; color: var(--mint); border: 1px solid var(--mint); box-shadow: var(--glow-mint); }
+    .btn-yellow{ background: #2e2800; color: var(--yellow); border: 1px solid var(--yellow); box-shadow: var(--glow-yellow); }
+    .btn-orange{ background: #2e1e00; color: var(--orange); border: 1px solid var(--orange); }
+    .btn-blue  { background: #0a1e2a; color: var(--blue); border: 1px solid var(--blue); }
+    .btn-red   { background: #2a0a14; color: var(--red); border: 1px solid var(--red); }
+
+    .btn.active-mode {
+      filter: brightness(1.3);
+      box-shadow: 0 0 18px currentColor;
+    }
+
+    /* Speed slider */
+    .speed-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+    .speed-label { font-size: 0.7rem; color: var(--dim); }
+    .speed-val   { font-size: 0.7rem; color: var(--yellow); }
+
+    input[type=range] {
+      width: 100%;
+      -webkit-appearance: none;
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      outline: none;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--yellow);
+      box-shadow: var(--glow-yellow);
+      cursor: pointer;
+    }
+
+    /* Algorithm selector */
+    .algo-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .algo-btn {
+      flex: 1;
+      padding: 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--dim);
+      font-family: 'Share Tech Mono', monospace;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+      letter-spacing: 0.5px;
+    }
+    .algo-btn.selected {
+      border-color: var(--blue);
+      color: var(--blue);
+      background: #0a1e2a;
+    }
+
+    /* Stats */
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px solid #1a1a2a;
+      font-size: 0.72rem;
+    }
+    .stat-row:last-child { border-bottom: none; }
+    .stat-key { color: var(--dim); }
+    .stat-val { color: var(--mint); font-weight: bold; }
+
+    /* Legend */
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.7rem;
+      color: var(--dim);
+      padding: 2px 0;
+    }
+    .dot {
+      width: 12px; height: 12px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* ─── CANVAS AREA ─── */
+    .canvas-wrap {
+      flex: 1;
+      min-width: 300px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #gridCanvas {
+      border: 1px solid var(--mint);
+      box-shadow: var(--glow-mint), inset 0 0 40px #00000088;
+      border-radius: 4px;
+      cursor: crosshair;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    .status-bar {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 14px;
+      font-size: 0.75rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    #statusText { color: var(--yellow); flex: 1; }
+    #progressText { color: var(--mint); font-size: 0.7rem; white-space: nowrap; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⬡ Route Explorer Pro</h1>
+  <div class="subtitle">pathfinding visualizer &nbsp;·&nbsp; A* &amp; BFS &nbsp;·&nbsp; animated</div>
+</header>
+
+<div class="main-layout">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+
+    <!-- Controls -->
+    <div class="panel">
+      <div class="panel-title">Controls</div>
+      <button class="btn btn-mint" onclick="newMap()">⟳ Generate World</button>
+      <button class="btn btn-yellow" id="btnStart" onclick="setMode('start')">◎ Set Start</button>
+      <button class="btn btn-orange" id="btnEnd" onclick="setMode('end')">★ Set End</button>
+      <button class="btn btn-blue" onclick="exploreAndFind()">▶ Explore &amp; Find</button>
+      <button class="btn btn-red" onclick="resetSim()">✕ Reset</button>
+    </div>
+
+    <!-- Algorithm -->
+    <div class="panel">
+      <div class="panel-title">Algorithm</div>
+      <div class="algo-row">
+        <button class="algo-btn selected" id="algoAstar" onclick="setAlgo('astar')">A*</button>
+        <button class="algo-btn" id="algoBFS" onclick="setAlgo('bfs')">BFS</button>
+        <button class="algo-btn" id="algoDFS" onclick="setAlgo('dfs')">DFS</button>
+      </div>
+      <div style="font-size:0.65rem; color: var(--dim); margin-top:6px;" id="algoDesc">
+        A* uses heuristic (Manhattan distance) for optimal shortest path.
+      </div>
+    </div>
+
+    <!-- Speed -->
+    <div class="panel">
+      <div class="panel-title">Speed</div>
+      <div class="speed-row">
+        <span class="speed-label">Slow ←→ Fast</span>
+        <span class="speed-val" id="speedLabel">50ms</span>
+      </div>
+      <input type="range" min="1" max="100" value="50" id="speedSlider" oninput="updateSpeed()"/>
+    </div>
+
+    <!-- Stats -->
+    <div class="panel">
+      <div class="panel-title">Stats</div>
+      <div class="stat-row"><span class="stat-key">Explored</span><span class="stat-val" id="statExplored">0</span></div>
+      <div class="stat-row"><span class="stat-key">Path Length</span><span class="stat-val" id="statPath">—</span></div>
+      <div class="stat-row"><span class="stat-key">Algorithm</span><span class="stat-val" id="statAlgo">A*</span></div>
+      <div class="stat-row"><span class="stat-key">Grid Size</span><span class="stat-val">25×25</span></div>
+    </div>
+
+    <!-- Legend -->
+    <div class="panel">
+      <div class="panel-title">Legend</div>
+      <div class="legend-item"><div class="dot" style="background:#1e4034"></div>Open path</div>
+      <div class="legend-item"><div class="dot" style="background:#ef476f"></div>Wall</div>
+      <div class="legend-item"><div class="dot" style="background:#118ab2"></div>Explored</div>
+      <div class="legend-item"><div class="dot" style="background:#ffd166; border-radius:50%"></div>Start</div>
+      <div class="legend-item"><div class="dot" style="background:#ff9e00; border-radius:50%"></div>End</div>
+      <div class="legend-item"><div class="dot" style="background:#ffffff"></div>Final Path</div>
+    </div>
+
+  </div>
+
+  <!-- CANVAS -->
+  <div class="canvas-wrap">
+    <canvas id="gridCanvas"></canvas>
+    <div class="status-bar">
+      <span id="statusText">Click "Generate World" to begin.</span>
+      <span id="progressText"></span>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ──────────────────────────────────────────────
+//  CONFIG
+// ──────────────────────────────────────────────
+const SIZE   = 25;
+const C      = 22;          // cell size px
+const W      = SIZE * C;
+const H      = SIZE * C;
+
+const canvas = document.getElementById('gridCanvas');
+canvas.width  = W;
+canvas.height = H;
+const ctx = canvas.getContext('2d');
+
+// Colors (matching CSS vars)
+const CLR_WALL     = '#ef476f';
+const CLR_OPEN     = '#0d2b20';
+const CLR_EXPLORED = '#0d2a38';
+const CLR_FRONTIER = '#ffd16688';
+const CLR_PATH     = '#ffffff';
+const CLR_START    = '#ffd166';
+const CLR_END      = '#ff9e00';
+const CLR_GRID     = '#0d0d1a';
+
+// State
+let grid = [];
+let startPt = [1, 1];
+let endPt   = [SIZE-2, SIZE-2];
+let explored = new Set();
+let frontier = new Set();
+let path = [];
+let mode = 'explore';   // 'explore' | 'start' | 'end'
+let algo = 'astar';
+let animRunning = false;
+let animStop = false;
+
+const algoDescs = {
+  astar: 'A* uses heuristic (Manhattan distance) for optimal shortest path.',
+  bfs:   'BFS explores all neighbours level-by-level, guarantees shortest path.',
+  dfs:   'DFS dives deep first — fast but may not find the shortest path.'
+};
+
+// ──────────────────────────────────────────────
+//  HELPERS
+// ──────────────────────────────────────────────
+const key = (r, c) => `${r},${c}`;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function getDelay() {
+  const v = +document.getElementById('speedSlider').value;
+  // 1 → 150ms, 100 → 5ms
+  return Math.round(150 - (v / 100) * 145);
+}
+
+function updateSpeed() {
+  document.getElementById('speedLabel').textContent = getDelay() + 'ms';
+}
+updateSpeed();
+
+function setAlgo(a) {
+  algo = a;
+  ['astar','bfs','dfs'].forEach(id => {
+    document.getElementById('algo' + id.charAt(0).toUpperCase() + id.slice(1)).classList.toggle('selected', id === a);
+  });
+  document.getElementById('algoDesc').textContent = algoDescs[a];
+  document.getElementById('statAlgo').textContent = a.toUpperCase();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnStart').classList.toggle('active-mode', m === 'start');
+  document.getElementById('btnEnd').classList.toggle('active-mode', m === 'end');
+  setStatus(m === 'start' ? 'Click a path cell to place START point.' : 'Click a path cell to place END point.');
+}
+
+function setStatus(t, p='') {
+  document.getElementById('statusText').textContent = t;
+  document.getElementById('progressText').textContent = p;
+}
+
+// ──────────────────────────────────────────────
+//  MAP GENERATION
+// ──────────────────────────────────────────────
+function newMap() {
+  if (animRunning) { animStop = true; }
+  explored = new Set();
+  frontier = new Set();
+  path = [];
+
+  grid = [];
+  for (let r = 0; r < SIZE; r++) {
+    const row = [];
+    for (let c = 0; c < SIZE; c++) {
+      const border = r === 0 || r === SIZE-1 || c === 0 || c === SIZE-1;
+      row.push(border || Math.random() < 0.28 ? 1 : 0);
+    }
+    grid.push(row);
+  }
+  // clear start & end + corridors
+  grid[startPt[0]][startPt[1]] = 0;
+  grid[endPt[0]][endPt[1]] = 0;
+
+  document.getElementById('statExplored').textContent = '0';
+  document.getElementById('statPath').textContent = '—';
+  draw();
+  setStatus('World generated! Set points or click Explore & Find.', '');
+}
+
+// ──────────────────────────────────────────────
+//  DRAWING
+// ──────────────────────────────────────────────
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const x = c * C, y = r * C;
+      const k = key(r, c);
+
+      if (grid[r][c] === 1) {
+        ctx.fillStyle = CLR_WALL;
+      } else if (explored.has(k)) {
+        ctx.fillStyle = CLR_EXPLORED;
+      } else {
+        ctx.fillStyle = CLR_OPEN;
+      }
+      ctx.fillRect(x, y, C, C);
+      ctx.strokeStyle = CLR_GRID;
+      ctx.lineWidth = 0.5;
+      ctx.strokeRect(x, y, C, C);
+    }
+  }
+
+  // frontier glow
+  frontier.forEach(k => {
+    const [r, c] = k.split(',').map(Number);
+    const x = c * C + C/2, y = r * C + C/2;
+    ctx.fillStyle = CLR_FRONTIER;
+    ctx.beginPath();
+    ctx.arc(x, y, 3, 0, Math.PI*2);
+    ctx.fill();
+  });
+
+  // path
+  if (path.length > 1) {
+    ctx.beginPath();
+    ctx.strokeStyle = CLR_PATH;
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    const [r0, c0] = path[0];
+    ctx.moveTo(c0*C + C/2, r0*C + C/2);
+    for (let i = 1; i < path.length; i++) {
+      const [r, c] = path[i];
+      ctx.lineTo(c*C + C/2, r*C + C/2);
+    }
+    ctx.stroke();
+  }
+
+  // start
+  drawMarker(startPt[0], startPt[1], CLR_START, '●');
+  // end
+  drawMarker(endPt[0], endPt[1], CLR_END, '★');
+}
+
+function drawMarker(r, c, color, sym) {
+  const x = c * C + C/2, y = r * C + C/2;
+  ctx.fillStyle = color;
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 10;
+  ctx.beginPath();
+  ctx.arc(x, y, C/2 - 2, 0, Math.PI*2);
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = '#000';
+  ctx.font = `bold ${Math.round(C*0.55)}px Arial`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(sym, x, y);
+}
+
+// ──────────────────────────────────────────────
+//  CANVAS CLICK
+// ──────────────────────────────────────────────
+canvas.addEventListener('click', e => {
+  if (mode === 'explore') return;
+  const rect = canvas.getBoundingClientRect();
+  const scaleX = W / rect.width;
+  const scaleY = H / rect.height;
+  const px = (e.clientX - rect.left) * scaleX;
+  const py = (e.clientY - rect.top)  * scaleY;
+  const c = Math.floor(px / C);
+  const r = Math.floor(py / C);
+  if (r < 0 || r >= SIZE || c < 0 || c >= SIZE) return;
+  if (grid[r][c] === 1) { setStatus('Cannot place on walls!'); return; }
+  if (mode === 'start') startPt = [r, c];
+  if (mode === 'end')   endPt   = [r, c];
+  mode = 'explore';
+  document.getElementById('btnStart').classList.remove('active-mode');
+  document.getElementById('btnEnd').classList.remove('active-mode');
+  draw();
+  setStatus('Point placed. Click Explore & Find to run.');
+});
+
+// ──────────────────────────────────────────────
+//  RESET
+// ──────────────────────────────────────────────
+function resetSim() {
+  animStop = true;
+  explored = new Set();
+  frontier = new Set();
+  path = [];
+  mode = 'explore';
+  document.getElementById('btnStart').classList.remove('active-mode');
+  document.getElementById('btnEnd').classList.remove('active-mode');
+  document.getElementById('statExplored').textContent = '0';
+  document.getElementById('statPath').textContent = '—';
+  draw();
+  setStatus('Reset. Generate a new world or click Explore & Find.', '');
+}
+
+// ──────────────────────────────────────────────
+//  EXPLORATION + PATHFINDING
+// ──────────────────────────────────────────────
+async function exploreAndFind() {
+  if (animRunning) { animStop = true; await sleep(200); }
+  animStop = false;
+  animRunning = true;
+
+  explored = new Set();
+  frontier = new Set();
+  path = [];
+  draw();
+  setStatus('Exploring the world...', '');
+
+  // BFS exploration (visual only)
+  const queue   = [startPt];
+  const visited = new Set([key(...startPt)]);
+  const parent  = {};
+  const DIRS    = [[0,1],[1,0],[0,-1],[-1,0]];
+  let step = 0, foundDuringBFS = false;
+
+  while (queue.length && !animStop) {
+    const [r, c] = queue.shift();
+    const k = key(r, c);
+    explored.add(k);
+    frontier.delete(k);
+
+    if (step % 4 === 0) {
+      document.getElementById('statExplored').textContent = explored.size;
+      draw();
+      await sleep(getDelay());
+    }
+    step++;
+
+    for (const [dr, dc] of DIRS) {
+      const nr = r + dr, nc = c + dc;
+      const nk = key(nr, nc);
+      if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE &&
+          grid[nr][nc] === 0 && !visited.has(nk)) {
+        visited.add(nk);
+        parent[nk] = [r, c];
+        queue.push([nr, nc]);
+        frontier.add(nk);
+
+        if (nr === endPt[0] && nc === endPt[1]) {
+          // reconstruct & short-circuit
+          path = reconstructPath(parent, endPt);
+          foundDuringBFS = true;
+          break;
+        }
+      }
+    }
+    if (foundDuringBFS) break;
+  }
+
+  if (animStop) { animRunning = false; return; }
+
+  // Now run the selected algorithm for the final path
+  if (!foundDuringBFS) {
+    setStatus('Computing optimal path...', '');
+    await sleep(300);
+    path = runAlgorithm(algo);
+  }
+
+  if (path.length) {
+    document.getElementById('statPath').textContent = path.length + ' steps';
+    setStatus(`Path found! ${path.length} steps via ${algo.toUpperCase()}.`, '✓ Complete');
+  } else {
+    setStatus('No path found to destination!', '✗ Blocked');
+  }
+
+  draw();
+  animRunning = false;
+}
+
+function reconstructPath(parent, end) {
+  const p = [];
+  let cur = end;
+  while (cur) {
+    p.push(cur);
+    cur = parent[key(...cur)];
+  }
+  return p.reverse();
+}
+
+// ──────────────────────────────────────────────
+//  ALGORITHMS
+// ──────────────────────────────────────────────
+function runAlgorithm(algoName) {
+  if (algoName === 'astar') return astar();
+  if (algoName === 'bfs')   return bfs();
+  if (algoName === 'dfs')   return dfs();
+  return astar();
+}
+
+function heuristic(a, b) {
+  return Math.abs(a[0]-b[0]) + Math.abs(a[1]-b[1]);
+}
+
+function astar() {
+  const DIRS = [[0,1],[1,0],[0,-1],[-1,0]];
+  // min-heap via sorted array (fine for this size)
+  let open = [[0, startPt]];
+  const cameFrom = {};
+  const gScore   = { [key(...startPt)]: 0 };
+
+  while (open.length) {
+    open.sort((a, b) => a[0] - b[0]);
+    const [, cur] = open.shift();
+    if (cur[0] === endPt[0] && cur[1] === endPt[1]) return reconstructPath(cameFrom, endPt);
+
+    for (const [dr, dc] of DIRS) {
+      const nb = [cur[0]+dr, cur[1]+dc];
+      const nk = key(...nb);
+      if (nb[0]<0||nb[0]>=SIZE||nb[1]<0||nb[1]>=SIZE||grid[nb[0]][nb[1]]===1) continue;
+      const tg = (gScore[key(...cur)] || 0) + 1;
+      if (!(nk in gScore) || tg < gScore[nk]) {
+        cameFrom[nk] = cur;
+        gScore[nk] = tg;
+        open.push([tg + heuristic(nb, endPt), nb]);
+      }
+    }
+  }
+  return [];
+}
+
+function bfs() {
+  const DIRS = [[0,1],[1,0],[0,-1],[-1,0]];
+  const queue   = [startPt];
+  const visited = new Set([key(...startPt)]);
+  const parent  = {};
+
+  while (queue.length) {
+    const cur = queue.shift();
+    if (cur[0] === endPt[0] && cur[1] === endPt[1]) return reconstructPath(parent, endPt);
+    for (const [dr, dc] of DIRS) {
+      const nb = [cur[0]+dr, cur[1]+dc];
+      const nk = key(...nb);
+      if (nb[0]<0||nb[0]>=SIZE||nb[1]<0||nb[1]>=SIZE||grid[nb[0]][nb[1]]===1||visited.has(nk)) continue;
+      visited.add(nk);
+      parent[nk] = cur;
+      queue.push(nb);
+    }
+  }
+  return [];
+}
+
+function dfs() {
+  const DIRS = [[0,1],[1,0],[0,-1],[-1,0]];
+  const stack   = [startPt];
+  const visited = new Set([key(...startPt)]);
+  const parent  = {};
+
+  while (stack.length) {
+    const cur = stack.pop();
+    if (cur[0] === endPt[0] && cur[1] === endPt[1]) return reconstructPath(parent, endPt);
+    for (const [dr, dc] of DIRS) {
+      const nb = [cur[0]+dr, cur[1]+dc];
+      const nk = key(...nb);
+      if (nb[0]<0||nb[0]>=SIZE||nb[1]<0||nb[1]>=SIZE||grid[nb[0]][nb[1]]===1||visited.has(nk)) continue;
+      visited.add(nk);
+      parent[nk] = cur;
+      stack.push(nb);
+    }
+  }
+  return [];
+}
+
+// ──────────────────────────────────────────────
+//  INIT
+// ──────────────────────────────────────────────
+newMap();
+</script>
+</body>
+</html>
